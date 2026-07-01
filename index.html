@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Registra tus ingresos como recompensas. Cada peso cuenta, cada logro importa. Tu tracker motivacional de ingresos.">
+    <title>Recompensas 💰 — Tu Tracker de Ingresos</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Floating particles background -->
+    <div class="particles" id="particles"></div>
+
+    <!-- ===========================
+         LOGIN SCREEN
+         =========================== -->
+    <div class="login-screen" id="loginScreen">
+        <div class="login-card">
+            <div class="login-header">
+                <span class="login-logo-icon">🏆</span>
+                <h1 class="login-title">Recompensas</h1>
+                <p class="login-subtitle">Cada ingreso es una victoria</p>
+            </div>
+
+            <!-- Auth Error -->
+            <div class="auth-error" id="authError" style="display: none;">
+                <p id="authErrorText"></p>
+            </div>
+
+            <!-- Login Tab / Register Tab -->
+            <div class="auth-tabs">
+                <button class="auth-tab active" id="tabLogin" data-tab="login">Iniciar Sesión</button>
+                <button class="auth-tab" id="tabRegister" data-tab="register">Crear Cuenta</button>
+            </div>
+
+            <!-- Login Form -->
+            <form class="auth-form" id="loginForm">
+                <div class="auth-form-group">
+                    <label for="loginEmail">Email</label>
+                    <input type="email" id="loginEmail" placeholder="tu@email.com" required>
+                </div>
+                <div class="auth-form-group">
+                    <label for="loginPassword">Contraseña</label>
+                    <input type="password" id="loginPassword" placeholder="••••••••" minlength="6" required>
+                </div>
+                <button type="submit" class="btn-auth" id="btnLogin">
+                    <span>Entrar 🚀</span>
+                </button>
+            </form>
+
+            <!-- Register Form -->
+            <form class="auth-form" id="registerForm" style="display: none;">
+                <div class="auth-form-group">
+                    <label for="registerEmail">Email</label>
+                    <input type="email" id="registerEmail" placeholder="tu@email.com" required>
+                </div>
+                <div class="auth-form-group">
+                    <label for="registerPassword">Contraseña</label>
+                    <input type="password" id="registerPassword" placeholder="Mínimo 6 caracteres" minlength="6" required>
+                </div>
+                <div class="auth-form-group">
+                    <label for="registerPasswordConfirm">Confirmar Contraseña</label>
+                    <input type="password" id="registerPasswordConfirm" placeholder="Repetí tu contraseña" minlength="6" required>
+                </div>
+                <button type="submit" class="btn-auth" id="btnRegister">
+                    <span>Crear Cuenta ✨</span>
+                </button>
+            </form>
+
+            <p class="auth-footer-text">Tus datos son privados y seguros 🔒</p>
+        </div>
+    </div>
+
+    <!-- ===========================
+         MAIN APP (hidden until logged in)
+         =========================== -->
+    <div class="app-container" id="appContainer" style="display: none;">
+
+        <!-- Header -->
+        <header class="header">
+            <div class="header-content">
+                <div class="logo">
+                    <span class="logo-icon">🏆</span>
+                    <div>
+                        <h1 class="logo-text">Recompensas</h1>
+                        <p class="logo-sub">Cada ingreso es una victoria</p>
+                    </div>
+                </div>
+                <div class="header-right">
+                    <div class="streak-badge" id="streakBadge">
+                        <span class="streak-fire">🔥</span>
+                        <span class="streak-count" id="streakCount">0</span>
+                        <span class="streak-label">días racha</span>
+                    </div>
+                    <div class="user-info" id="userInfo">
+                        <div class="user-avatar" id="userAvatar">👤</div>
+                        <span class="user-email" id="userEmail"></span>
+                        <button class="btn-logout" id="btnLogout" title="Cerrar sesión">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                                <polyline points="16 17 21 12 16 7"/>
+                                <line x1="21" y1="12" x2="9" y2="12"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Motivational Banner -->
+        <section class="motivation-banner" id="motivationBanner">
+            <p class="motivation-text" id="motivationText">¡Cada peso que ganas es una prueba de tu capacidad!</p>
+            <div class="motivation-glow"></div>
+        </section>
+
+        <!-- Stats Cards -->
+        <section class="stats-grid">
+            <div class="stat-card stat-total">
+                <div class="stat-icon">💰</div>
+                <div class="stat-info">
+                    <span class="stat-label">Total Ganado</span>
+                    <span class="stat-value" id="totalEarned">$0</span>
+                </div>
+                <div class="stat-shine"></div>
+            </div>
+            <div class="stat-card stat-month">
+                <div class="stat-icon">📅</div>
+                <div class="stat-info">
+                    <span class="stat-label">Este Mes</span>
+                    <span class="stat-value" id="monthEarned">$0</span>
+                </div>
+                <div class="stat-shine"></div>
+            </div>
+            <div class="stat-card stat-count">
+                <div class="stat-icon">⭐</div>
+                <div class="stat-info">
+                    <span class="stat-label">Recompensas</span>
+                    <span class="stat-value" id="totalCount">0</span>
+                </div>
+                <div class="stat-shine"></div>
+            </div>
+            <div class="stat-card stat-best">
+                <div class="stat-icon">🎯</div>
+                <div class="stat-info">
+                    <span class="stat-label">Mejor Ingreso</span>
+                    <span class="stat-value" id="bestIncome">$0</span>
+                </div>
+                <div class="stat-shine"></div>
+            </div>
+        </section>
+
+        <!-- Add Income Form -->
+        <section class="add-income-section">
+            <div class="form-card">
+                <h2 class="form-title">
+                    <span class="form-title-icon">✨</span>
+                    Nueva Recompensa
+                </h2>
+                <form id="incomeForm" class="income-form">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="incomeAmount">Monto ($)</label>
+                            <div class="input-wrapper">
+                                <span class="input-prefix">$</span>
+                                <input type="number" id="incomeAmount" placeholder="0.00" step="0.01" min="0.01" required>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="incomeCategory">Categoría</label>
+                            <select id="incomeCategory" required>
+                                <option value="">Seleccionar...</option>
+                                <option value="freelance">💻 Freelance</option>
+                                <option value="venta">🛒 Venta</option>
+                                <option value="servicio">🔧 Servicio</option>
+                                <option value="regalo">🎁 Regalo</option>
+                                <option value="reembolso">💸 Reembolso</option>
+                                <option value="otro">📦 Otro</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="incomeDescription">Descripción</label>
+                            <input type="text" id="incomeDescription" placeholder="¿Qué lograste hoy?" required>
+                        </div>
+                        <div class="form-group form-group-date">
+                            <label for="incomeDate">Fecha</label>
+                            <input type="date" id="incomeDate" required>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn-submit" id="btnSubmit">
+                        <span class="btn-text">🎉 Registrar Recompensa</span>
+                        <span class="btn-glow"></span>
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <!-- Charts Section -->
+        <section class="charts-section">
+            <div class="chart-card">
+                <h3 class="chart-title">📈 Tu Progreso</h3>
+                <p class="chart-subtitle">Ingresos acumulados en el tiempo</p>
+                <div class="chart-wrapper">
+                    <canvas id="progressChart"></canvas>
+                </div>
+            </div>
+            <div class="chart-card">
+                <h3 class="chart-title">📊 Por Categoría</h3>
+                <p class="chart-subtitle">De dónde vienen tus recompensas</p>
+                <div class="chart-wrapper chart-wrapper-doughnut">
+                    <canvas id="categoryChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- Milestones Section -->
+        <section class="milestones-section">
+            <h2 class="section-title">🏅 Logros Desbloqueados</h2>
+            <div class="milestones-grid" id="milestonesGrid">
+                <!-- Generated by JS -->
+            </div>
+        </section>
+
+        <!-- Income History -->
+        <section class="history-section">
+            <h2 class="section-title">📜 Historial de Recompensas</h2>
+            <div class="history-list" id="historyList">
+                <div class="empty-state" id="emptyState">
+                    <div class="empty-icon">🌱</div>
+                    <p class="empty-text">Aún no hay recompensas registradas</p>
+                    <p class="empty-sub">¡Registra tu primer ingreso y comienza tu camino!</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Success Modal -->
+        <div class="modal-overlay" id="successModal">
+            <div class="modal-content">
+                <div class="modal-emoji" id="modalEmoji">🎉</div>
+                <h3 class="modal-title" id="modalTitle">¡Increíble!</h3>
+                <p class="modal-message" id="modalMessage">Has registrado una nueva recompensa</p>
+                <p class="modal-amount" id="modalAmount">$0</p>
+                <button class="btn-modal-close" id="btnModalClose">¡Seguir adelante! 💪</button>
+            </div>
+        </div>
+
+        <footer class="footer">
+            <p>Hecho con 💛 para recordarte que <strong>sos capaz de todo</strong></p>
+        </footer>
+
+    </div><!-- /app-container -->
+
+    <script src="config.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
